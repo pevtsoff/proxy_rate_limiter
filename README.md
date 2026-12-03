@@ -115,3 +115,12 @@ curl -s -u "$ADMIN_USERNAME:$ADMIN_PASSWORD" localhost:8000/admin/api/policies/s
 Design documentation: [requirements](docs/01-requirements.md),
 [architecture](docs/02-architecture.md), [design decisions](docs/03-design-decisions.md),
 [AI usage](docs/04-ai-usage.md).
+
+
+## Launch maven from host machine
+
+```
+export JAVA_HOME="$HOME/.jdks/openjdk-21.0.2"
+mvn -B -U dependency:resolve dependency:resolve-plugins
+mvn -B test
+```

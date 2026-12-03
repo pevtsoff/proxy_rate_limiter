@@ -39,8 +39,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @AutoConfigureMockMvc
 public abstract class IntegrationTest {
 
-    protected static final String SEED = "file:db/seed/seed.sql";
-    protected static final String CLEANUP = "classpath:cleanup.sql";
+    public static final String SEED = "file:db/seed/seed.sql";
+    public static final String CLEANUP = "classpath:cleanup.sql";
 
     @Autowired
     protected MockMvc mockMvc;
