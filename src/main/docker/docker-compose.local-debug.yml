@@ -1,0 +1,64 @@
+# Local debug stack of the Proxy Rate Limiter: PostgreSQL, Redis and the stub target API run in
+# Docker, while the proxy itself is run/debugged from IntelliJ IDEA on the host.
+# Use ./run-local.sh from the repository root; it creates
+# .env.local-debug from .env.example if missing and calls:
+#   docker compose --env-file .env.local-debug -f src/main/docker/docker-compose.local-debug.yml
+#
+# A separate project name, container names and volume keep this stack independent of the full
+# Docker stack started by ./run.sh (they publish the same host ports, so run one at a time).
+name: proxy-rate-limiter-local-debug
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: proxy-rate-limiter-local-debug-postgres-${DOCKER_TAG}-1
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    container_name: proxy-rate-limiter-local-debug-redis-${DOCKER_TAG}-1
+    ports:
+      - "${REDIS_PORT}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  target-api:
+    build:
+      context: ../../..
+      dockerfile: src/main/docker/target-api/Dockerfile
+    image: proxy-rate-limiter-target-api-${DOCKER_TAG}:latest
+    container_name: proxy-rate-limiter-local-debug-target-api-${DOCKER_TAG}-1
+    environment:
+      TARGET_API_PORT: ${TARGET_API_PORT}
+      LOG_LEVEL: ${LOG_LEVEL}
+    ports:
+      - "${TARGET_API_PORT}:${TARGET_API_PORT}"
+    volumes:
+      - ../../../target-api/pom.xml:/workspace/pom.xml
+      - ../../../target-api/src/main:/workspace/src/main
+      - maven-repository:/root/.m2
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:${TARGET_API_PORT}/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+volumes:
+  postgres-data:
+  maven-repository:
